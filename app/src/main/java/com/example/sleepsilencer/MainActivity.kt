@@ -46,6 +46,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 private val Purple = Color(0xFFB57CFF)
+private val Gray = Color(0xFF8A8799)
 private val Orange = Color(0xFFFF8A3D)
 private val Pink = Color(0xFFFF5C8A)
 
@@ -220,7 +221,7 @@ private fun MainScreen(
                 scope.launch { settings.setBlackout(it) }
                 if (it) onRequestAdmin()
             })
-            Text("Silent Blackout", color = Color.White, fontWeight = FontWeight.Medium)
+            Text("Silent Blackout", color = if (isRunning) Gray else Color.White, fontWeight = FontWeight.Medium)
             Spacer(Modifier.weight(1f))
             InfoButton { info = "Silent Blackout" to "Turns off the screen after a full interval of silence. This feature requires Device administration permissions to be able to lock the screen." }
         }
@@ -319,8 +320,8 @@ private fun SliderField(
             inactiveTrackColor = Color.White.copy(alpha = 0.22f),
             activeTickColor = Color.Transparent,
             inactiveTickColor = Color.White.copy(alpha = 0.6f),
-            disabledThumbColor = Purple.copy(alpha = 0.5f),
-            disabledActiveTrackColor = Purple.copy(alpha = 0.5f),
+            disabledThumbColor = Gray,
+            disabledActiveTrackColor = Gray,
             disabledInactiveTrackColor = Color.White.copy(alpha = 0.12f),
             disabledActiveTickColor = Color.Transparent,
             disabledInactiveTickColor = Color.White.copy(alpha = 0.3f)
@@ -335,7 +336,7 @@ private fun SliderField(
                 Box(
                     Modifier
                         .size(width = 4.dp, height = 32.dp)
-                        .background(if (enabled) Purple else Purple.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
+                        .background(if (enabled) Purple else Gray, RoundedCornerShape(2.dp))
                 )
             }
         )

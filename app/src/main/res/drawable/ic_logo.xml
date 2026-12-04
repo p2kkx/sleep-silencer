@@ -1,15 +1,17 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp"
-    android:height="48dp"
-    android:viewportWidth="48"
-    android:viewportHeight="48">
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- crescent moon, kept inside the 66dp adaptive-icon safe zone -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M24,4c11.046,0 20,8.954 20,20s-8.954,20 -20,20 -20,-8.954 -20,-20 8.954,-20 20,-20z"/>
+        android:fillColor="#FFD21F"
+        android:pathData="M62,30 A26,26 0 1 0 62,78 A20,20 0 1 1 62,30 Z"/>
+    <!-- sound wave -->
     <path
-        android:fillColor="#121212"
-        android:pathData="M24,10c-7.732,0 -14,6.268 -14,14 0,7.732 6.268,14 14,14 7.732,0 14,-6.268 14,-14 0,-7.732 -6.268,-14 -14,-14zM24,14c5.523,0 10,4.477 10,10 0,5.523 -4.477,10 -10,10 -5.523,0 -10,-4.477 -10,-10 0,-5.523 4.477,-10 10,-10z"/>
-    <path
-        android:fillColor="#4CAF50"
-        android:pathData="M30,22a2,2 0 0,1 0,4l-4,0 0,4a2,2 0 0,1 -4,0l0,-4 -4,0a2,2 0 0,1 0,-4l4,0 0,-4a2,2 0 0,1 4,0l0,4 4,0z"/>
+        android:strokeColor="#7B2FF7"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M34,54 L42,54 L46,42 L52,68 L57,38 L62,62 L66,54 L76,54"/>
 </vector>

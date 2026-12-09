@@ -10,6 +10,11 @@ An Android sleep timer that fades the media volume out to silence. Built with Ko
 
 Needs JDK 17 and the Android SDK (set `sdk.dir` in `local.properties`).
 
+Release: `./gradlew :app:assembleRelease`. Signing reads `keystore.properties` (git-ignored: `storeFile`, `storePassword`,
+`keyAlias`, `keyPassword`); without it the APK is unsigned. Keep a backup of the keystore: updates must be signed with the same key.
+
+The ⓘ button at the bottom left explains all settings.
+
 ## Licence and credits
 
 Licensed under the [MIT licence](LICENSE).

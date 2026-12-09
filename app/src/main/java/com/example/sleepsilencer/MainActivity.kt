@@ -108,7 +108,7 @@ private fun MainScreen(
     var intervalMin by remember { mutableStateOf(SettingsRepository.DEFAULT_INTERVAL_MIN.toFloat()) }
     var volumeSteps by remember { mutableStateOf(SettingsRepository.DEFAULT_VOLUME_STEPS) }
     var blackout by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showHelp by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         startMin = settings.getStartMinutes().toFloat()
@@ -195,19 +195,19 @@ private fun MainScreen(
             Spacer(Modifier.width(8.dp))
             Text("SleepQuiet", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
         }
-        SliderField("Start", onInfo = { info = "Start" to "Minutes after pressing Start until the volume is lowered for the first time." }, valueText = "${startMin.toInt()} min", minutesToPos(startMin, 1f, 360f), !isRunning, onChange = {
+        SliderField("Start", valueText = "${startMin.toInt()} min", minutesToPos(startMin, 1f, 360f), !isRunning, onChange = {
             startMin = posToMinutes(it, 1f, 360f)
             scope.launch { settings.setStartMinutes(startMin.toInt()) }
         })
-        SliderField("Stop", onInfo = { info = "Stop" to "Total run time in minutes. When it ends, the volume is no longer lowered." }, valueText = "${stopMin.toInt()} min", minutesToPos(stopMin, 1f, 720f), !isRunning, onChange = {
+        SliderField("Duration", valueText = "${stopMin.toInt()} min", minutesToPos(stopMin, 1f, 720f), !isRunning, onChange = {
             stopMin = posToMinutes(it, 1f, 720f)
             scope.launch { settings.setStopMinutes(stopMin.toInt()) }
         })
-        SliderField("Interval", onInfo = { info = "Interval" to "Minutes between each volume reduction after the first one." }, valueText = "${intervalMin.toInt()} min", minutesToPos(intervalMin, 1f, 60f), !isRunning, onChange = {
+        SliderField("Interval", valueText = "${intervalMin.toInt()} min", minutesToPos(intervalMin, 1f, 60f), !isRunning, onChange = {
             intervalMin = posToMinutes(it, 1f, 60f)
             scope.launch { settings.setIntervalMinutes(intervalMin.toInt()) }
         })
-        SliderField("Volume Steps", onInfo = { info = "Volume Steps" to "How many volume steps are lowered at each reduction." }, valueText = "$volumeSteps", (volumeSteps - 1) / 14f, !isRunning, steps = 13, onChange = {
+        SliderField("Volume Steps", valueText = "$volumeSteps", (volumeSteps - 1) / 14f, !isRunning, steps = 13, onChange = {
             volumeSteps = (it * 14).roundToInt() + 1
             scope.launch { settings.setVolumeSteps(volumeSteps) }
         })
@@ -222,8 +222,6 @@ private fun MainScreen(
                 if (it) onRequestAdmin()
             })
             Text("Silent Blackout", color = if (isRunning) Gray else Color.White, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.weight(1f))
-            InfoButton { info = "Silent Blackout" to "Turns off the screen after a full interval of silence. This feature requires Device administration permissions to be able to lock the screen." }
         }
 
         Spacer(Modifier.weight(1f))
@@ -238,19 +236,29 @@ private fun MainScreen(
                 text = if (isRunning) formatRemaining(remainingSeconds) else "Start",
                 onClick = { if (isRunning) stopTask() else startTask() }
             )
+            Box(Modifier.align(Alignment.BottomStart)) { InfoButton { showHelp = true } }
         }
         Spacer(Modifier.height(24.dp))
     }
 
-    info?.let { (title, text) ->
+    if (showHelp) {
         AlertDialog(
-            onDismissRequest = { info = null },
-            confirmButton = { TextButton(onClick = { info = null }) { Text("OK") } },
-            title = { Text(title) },
-            text = { Text(text) }
+            onDismissRequest = { showHelp = false },
+            confirmButton = { TextButton(onClick = { showHelp = false }) { Text("OK") } },
+            title = { Text("How it works") },
+            text = { Text(HELP_TEXT) }
         )
     }
 }
+
+private const val HELP_TEXT =
+    "Start: minutes after you tap Start until the volume is lowered for the first time.\n\n" +
+    "Duration: total run time. When it ends, the volume is no longer lowered.\n\n" +
+    "Interval: minutes between the following volume reductions.\n\n" +
+    "Volume Steps: how many volume steps are lowered each time.\n\n" +
+    "Silent Blackout: turns the screen off after a full interval of silence. " +
+    "Needs the device administration permission to lock the screen.\n\n" +
+    "Tap the circle to start or stop. Outer ring: remaining run time. Inner ring: time until the next reduction."
 
 private fun formatRemaining(seconds: Long): String {
     val h = seconds / 3600
@@ -301,7 +309,6 @@ private fun StartRings(progress: Float, nextFraction: Float, running: Boolean, t
 @Composable
 private fun SliderField(
     label: String,
-    onInfo: () -> Unit,
     valueText: String,
     pos: Float,
     enabled: Boolean,
@@ -312,7 +319,6 @@ private fun SliderField(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text(valueText, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            InfoButton(onClick = onInfo)
         }
         val colors = SliderDefaults.colors(
             thumbColor = Purple,

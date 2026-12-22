@@ -1,4 +1,4 @@
-package com.example.sleepsilencer
+package io.github.p2kkx.sleepsilencer
 
 import android.app.admin.DeviceAdminReceiver
 

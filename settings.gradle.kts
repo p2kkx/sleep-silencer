@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SleepSilencer"
+rootProject.name = "Sleeep"
 include(":app")

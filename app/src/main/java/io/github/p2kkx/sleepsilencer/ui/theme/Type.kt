@@ -1,4 +1,4 @@
-package com.example.sleepsilencer.ui.theme
+package io.github.p2kkx.sleepsilencer.ui.theme
 
 import androidx.compose.material3.Typography
 

@@ -1,4 +1,4 @@
-# Sleep Silencer
+# Sleeep
 
 An Android sleep timer that fades the media volume out to silence. Built with Kotlin and Jetpack Compose.
 

@@ -13,11 +13,11 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.example.sleepsilencer"
+    namespace = "io.github.p2kkx.sleepsilencer"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.sleepsilencer"
+        applicationId = "io.github.p2kkx.sleepsilencer"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

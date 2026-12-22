@@ -1,5 +1,5 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
-package com.example.sleepsilencer
+package io.github.p2kkx.sleepsilencer
 
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.sleepsilencer.data.SettingsRepository
-import com.example.sleepsilencer.ui.theme.SleepSilencerTheme
+import io.github.p2kkx.sleepsilencer.data.SettingsRepository
+import io.github.p2kkx.sleepsilencer.ui.theme.SleeepTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
         settings = SettingsRepository(this)
 
         setContent {
-            SleepSilencerTheme(darkTheme = true) {
+            SleeepTheme(darkTheme = true) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
                     MainScreen(settings, onTick = ::tick, onRequestAdmin = ::requestAdmin)
                 }
@@ -193,7 +193,7 @@ private fun MainScreen(
         ) {
             Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.size(56.dp))
             Spacer(Modifier.width(8.dp))
-            Text("SleepQuiet", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            Text("Sleeep", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
         }
         SliderField("Start", valueText = "${startMin.toInt()} min", minutesToPos(startMin, 1f, 360f), !isRunning, onChange = {
             startMin = posToMinutes(it, 1f, 360f)

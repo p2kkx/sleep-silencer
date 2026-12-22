@@ -1,4 +1,4 @@
-package com.example.sleepsilencer.data
+package io.github.p2kkx.sleepsilencer.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey

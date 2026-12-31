@@ -1,0 +1,1 @@
+The timer now keeps running while you use other apps and when the screen is off. A notification shows the remaining time and can stop the timer.

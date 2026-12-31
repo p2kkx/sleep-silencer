@@ -1,0 +1,13 @@
+Sleeep lowers the media volume step by step until it is silent, so music or a podcast fades out gently instead of stopping abruptly.
+
+* Start: how long to wait before the volume is lowered for the first time
+* Duration: total run time of the timer
+* Interval: time between two volume reductions
+* Volume steps: how much the volume is lowered each time
+* Silent Blackout (optional): locks the screen after a full interval of silence
+
+The timer only counts while Sleeep is open on the screen. Start your music first, then open Sleeep and leave it in the foreground.
+
+Silent Blackout needs the device administration permission, which is used only to lock the screen. Before uninstalling the app, deactivate it in the system settings under device admin apps.
+
+Sleeep has no ads and no tracking, and it does not request internet access.

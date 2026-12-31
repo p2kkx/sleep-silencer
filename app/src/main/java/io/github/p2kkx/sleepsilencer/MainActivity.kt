@@ -1,14 +1,18 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 package io.github.p2kkx.sleepsilencer
 
+import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Intent
-import android.media.AudioManager
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -28,18 +32,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.core.content.ContextCompat
 import io.github.p2kkx.sleepsilencer.data.SettingsRepository
 import io.github.p2kkx.sleepsilencer.ui.theme.SleeepTheme
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.ln
 import kotlin.math.pow
@@ -51,7 +51,6 @@ private val Orange = Color(0xFFFF8A3D)
 private val Pink = Color(0xFFFF5C8A)
 
 class MainActivity : ComponentActivity() {
-    private lateinit var audioManager: AudioManager
     private lateinit var settings: SettingsRepository
     private val admin by lazy { ComponentName(this, AdminReceiver::class.java) }
     private val dpm by lazy { getSystemService(DevicePolicyManager::class.java) }
@@ -59,13 +58,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        audioManager = getSystemService(AudioManager::class.java)
         settings = SettingsRepository(this)
 
         setContent {
             SleeepTheme(darkTheme = true) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
-                    MainScreen(settings, onTick = ::tick, onRequestAdmin = ::requestAdmin)
+                    MainScreen(settings, onRequestAdmin = ::requestAdmin)
                 }
             }
         }
@@ -78,27 +76,11 @@ class MainActivity : ComponentActivity() {
                 .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
         )
     }
-
-    /** Lowers the volume; if already silent for a full interval and blackout is on, locks the screen. Returns true when locked. */
-    private fun tick(steps: Int, blackout: Boolean): Boolean {
-        try {
-            if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
-                if (blackout && dpm.isAdminActive(admin)) {
-                    dpm.lockNow()
-                    return true
-                }
-                return false
-            }
-            repeat(steps) { audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0) }
-        } catch (_: Throwable) { }
-        return false
-    }
 }
 
 @Composable
 private fun MainScreen(
     settings: SettingsRepository,
-    onTick: (Int, Boolean) -> Boolean,
     onRequestAdmin: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -118,64 +100,20 @@ private fun MainScreen(
         blackout = settings.getBlackout()
     }
 
-    var isRunning by remember { mutableStateOf(false) }
-    var remainingSeconds by remember { mutableStateOf(0L) }
-    var totalSeconds by remember { mutableStateOf(0L) }
-    var untilNext by remember { mutableStateOf(0L) }
-    var periodSeconds by remember { mutableStateOf(1L) }
-    var worker: Job? by remember { mutableStateOf(null) }
+    val context = LocalContext.current
+    val timer = TimerService.state
+    val isRunning = timer != null
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var isForeground by remember { mutableStateOf(true) }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            isForeground = event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_START
-        }
-        val lifecycle = lifecycleOwner.lifecycle
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
-    }
+    fun startTimer() = TimerService.start(context, startMin.toInt(), stopMin.toInt(), intervalMin.toInt(), volumeSteps, blackout)
 
-    fun stopTask() {
-        worker?.cancel()
-        worker = null
-        isRunning = false
-        remainingSeconds = 0
-        totalSeconds = 0
-        untilNext = 0
-    }
+    // the timer also runs without the permission, only its notification stays hidden
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { startTimer() }
 
-    DisposableEffect(Unit) { onDispose { stopTask() } }
-
-    fun startTask() {
-        stopTask()
-        val startDelaySec = (startMin * 60).toLong()
-        val stopAfterSec = (stopMin * 60).toLong()
-        val intervalSec = (intervalMin * 60).toLong().coerceAtLeast(1)
-        isRunning = true
-        remainingSeconds = stopAfterSec
-        totalSeconds = stopAfterSec
-        untilNext = startDelaySec
-        periodSeconds = startDelaySec.coerceAtLeast(1)
-        worker = scope.launch {
-            var elapsed = 0L
-            var nextTickLowerAt = startDelaySec
-            var locked = false
-            while (elapsed < stopAfterSec && isActive && !locked) {
-                delay(1000)
-                if (isForeground) {
-                    elapsed += 1
-                    remainingSeconds = (stopAfterSec - elapsed).coerceAtLeast(0)
-                    if (elapsed >= nextTickLowerAt) {
-                        locked = onTick(volumeSteps, blackout)
-                        nextTickLowerAt += intervalSec
-                        periodSeconds = intervalSec
-                    }
-                    untilNext = (nextTickLowerAt - elapsed).coerceAtLeast(0)
-                }
-            }
-            isRunning = false
-        }
+    fun onStartClick() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else startTimer()
     }
 
     Column(
@@ -226,15 +164,15 @@ private fun MainScreen(
 
         Spacer(Modifier.weight(1f))
 
-        val progress = if (isRunning && totalSeconds > 0) 1f - remainingSeconds.toFloat() / totalSeconds else 0f
+        val progress = if (timer != null) 1f - timer.remaining.toFloat() / timer.total else 0f
         val animatedProgress by animateFloatAsState(progress, label = "prog")
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             StartRings(
                 progress = animatedProgress,
-                nextFraction = if (isRunning) (untilNext.toFloat() / periodSeconds).coerceIn(0f, 1f) else 1f,
+                nextFraction = if (timer != null) (timer.untilNext.toFloat() / timer.period).coerceIn(0f, 1f) else 1f,
                 running = isRunning,
-                text = if (isRunning) formatRemaining(remainingSeconds) else "Start",
-                onClick = { if (isRunning) stopTask() else startTask() }
+                text = if (timer != null) formatRemaining(timer.remaining) else "Start",
+                onClick = { if (isRunning) TimerService.stop(context) else onStartClick() }
             )
             Box(Modifier.align(Alignment.BottomStart)) { InfoButton { showHelp = true } }
         }
@@ -258,6 +196,7 @@ private const val HELP_TEXT =
     "Volume Steps: how many volume steps are lowered each time.\n\n" +
     "Silent Blackout: turns the screen off after a full interval of silence. " +
     "Needs the device administration permission to lock the screen.\n\n" +
+    "The timer keeps running in the background and with the screen off.\n\n" +
     "Tap the circle to start or stop. Outer ring: remaining run time. Inner ring: time until the next reduction."
 
 private fun formatRemaining(seconds: Long): String {
